@@ -1,0 +1,488 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#00e5ff" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <link rel="manifest" href="manifest.json" />
+  <title>[SYSTEM] Shadow Monarch OS v5.0 — Advanced Hunter HUD</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;800;900&family=Rajdhani:wght@500;600;700&family=Share+Tech+Mono&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- Live Mana Particle Canvas & Holographic Backdrop -->
+  <canvas id="mana-particles" aria-hidden="true"></canvas>
+  <div class="bg-grid" aria-hidden="true"></div>
+  <div class="bg-nebula" aria-hidden="true"></div>
+  <div class="scanlines" aria-hidden="true"></div>
+
+  <!-- Hunter Security PIN Lock Modal -->
+  <div id="pin-lock-modal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="pin-lock-title">
+    <div class="hud-panel awakening-box holo-sheen">
+      <div class="hud-accent-top"></div>
+      <div class="sys-header-tag">[ SECURITY PROTOCOL · SHA-256 ]</div>
+      <h2 id="pin-lock-title" class="awakening-title">SYSTEM LOCKED</h2>
+      <p class="awakening-text">
+        Enter your Hunter Security PIN to access <strong>Shadow Monarch OS</strong>.
+      </p>
+      <form id="pin-unlock-form" class="sys-form">
+        <div class="awakening-input-group">
+          <label for="pin-input">HUNTER ACCESS PIN</label>
+          <input id="pin-input" type="password" inputmode="numeric" autocomplete="off" placeholder="Enter Security PIN" required />
+        </div>
+        <div id="pin-error-msg" class="pin-error-msg hidden">⚠ ACCESS DENIED: INVALID PIN</div>
+        <button type="submit" class="sys-btn sys-btn-primary sys-btn-lg">[ UNLOCK SYSTEM ]</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Awakening Intro Modal -->
+  <div id="awakening-modal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="awakening-title">
+    <div class="hud-panel awakening-box holo-sheen">
+      <div class="hud-accent-top"></div>
+      <div class="sys-header-tag">[ SYSTEM NOTIFICATION · KERNEL v5.0 ]</div>
+      <div class="awakening-sigil" aria-hidden="true">
+        <svg viewBox="0 0 100 100" class="sigil-svg">
+          <polygon points="50,4 92,28 92,72 50,96 8,72 8,28" class="sigil-hex"/>
+          <polygon points="50,16 80,33 80,67 50,84 20,67 20,33" class="sigil-inner"/>
+          <circle cx="50" cy="50" r="11" class="sigil-core"/>
+        </svg>
+      </div>
+      <h1 id="awakening-title" class="awakening-title">PLAYER AWAKENING</h1>
+      <p class="awakening-text">
+        You have acquired the qualifications to be a <strong>Player</strong>.<br />
+        Every mission, workout, and dungeon clear will forge your Monarch power.<br />
+        <span class="cyan-glow-text">Will you accept the System?</span>
+      </p>
+      <div class="awakening-input-group">
+        <label for="awakening-name">DESIGNATE HUNTER NAME</label>
+        <input id="awakening-name" type="text" maxlength="24" placeholder="Sung Jin-Woo" value="Sung Jin-Woo" />
+      </div>
+      <button id="accept-system-btn" class="sys-btn sys-btn-primary sys-btn-lg">
+        [ ACCEPT SYSTEM ]
+      </button>
+    </div>
+  </div>
+
+  <!-- Level Up Modal -->
+  <div id="levelup-modal" class="modal-overlay hidden" role="dialog" aria-modal="true">
+    <div class="hud-panel levelup-box holo-sheen">
+      <div class="hud-accent-top"></div>
+      <div class="sys-header-tag">[ SYSTEM ALERT ]</div>
+      <h2 class="levelup-heading">LEVEL UP!</h2>
+      <div class="levelup-levels">
+        <span id="lu-old-level" class="lu-num">LV. 1</span>
+        <span class="lu-arrow">➔</span>
+        <span id="lu-new-level" class="lu-num lu-glow">LV. 2</span>
+      </div>
+      <p id="lu-rewards-text" class="levelup-sub">
+        HP &amp; MP fully restored · Fatigue cleared.<br />
+        <strong>+5 Ability Points</strong> &amp; <strong>+1 Skill Point</strong> awarded.
+      </p>
+      <div id="lu-rank-up" class="lu-rank-banner hidden"></div>
+      <button id="close-levelup-btn" class="sys-btn sys-btn-primary">[ CONFIRM ]</button>
+    </div>
+  </div>
+
+  <!-- Shadow Extraction ("ARISE") Modal -->
+  <div id="arise-modal" class="modal-overlay hidden" role="dialog" aria-modal="true">
+    <div class="hud-panel arise-box holo-sheen">
+      <div class="hud-accent-top purple"></div>
+      <div class="sys-header-tag purple-tag">[ SHADOW EXTRACTION SUCCESSFUL ]</div>
+      <h2 class="arise-heading">ARISE.</h2>
+      <p id="arise-desc" class="arise-sub">A new Shadow Soldier has answered your call.</p>
+      <div id="arise-card" class="arise-shadow-preview"></div>
+      <button id="close-arise-btn" class="sys-btn sys-btn-purple">[ COMMAND SHADOW ]</button>
+    </div>
+  </div>
+
+  <!-- Top System HUD Bar -->
+  <header class="topbar">
+    <div class="topbar-left">
+      <div class="sys-logo">
+        <span class="sys-bracket">[</span>SYSTEM<span class="sys-bracket">]</span>
+        <span class="sys-ver">OS v5.0</span>
+      </div>
+      <span id="player-rank-pill" class="rank-pill rank-e">E-RANK</span>
+    </div>
+
+    <nav class="nav-tabs" aria-label="System Sections">
+      <button class="nav-tab active" data-tab="status"><span class="tab-idx">01</span> STATUS</button>
+      <button class="nav-tab" data-tab="quests"><span class="tab-idx">02</span> MISSIONS &amp; RAID</button>
+      <button class="nav-tab" data-tab="dungeon"><span class="tab-idx">03</span> GATE TIMER</button>
+      <button class="nav-tab" data-tab="shadows"><span class="tab-idx">04</span> SHADOWS &amp; SKILLS</button>
+      <button class="nav-tab" data-tab="hunters"><span class="tab-idx">05</span> S-RANK ROSTER</button>
+      <button class="nav-tab" data-tab="shop"><span class="tab-idx">06</span> SHOP</button>
+    </nav>
+
+    <div class="topbar-right">
+      <div id="buff-pill" class="buff-pill hidden">⚡ 2X EXP</div>
+      <div class="gold-badge" title="System Gold">
+        <span class="gold-icon">◈</span>
+        <span id="header-gold">0</span> G
+      </div>
+      <button id="sfx-toggle-btn" class="icon-btn" title="Toggle System Sound Effects">🔊 SFX</button>
+      <button id="lock-system-btn" class="icon-btn" title="Lock System with PIN">🔒 LOCK</button>
+      <button id="settings-btn" class="icon-btn" title="Settings & Data">⚙</button>
+    </div>
+  </header>
+
+  <!-- Main HUD Workspace -->
+  <main class="main-container">
+    <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+    <!-- TAB 1: STATUS + RADAR + DAILY QUEST + SYSTEM LOG -->
+    <section id="tab-status" class="tab-panel active">
+      <div class="telemetry-strip">
+        <div class="tele-card">
+          <span class="tele-label">COMBAT POWER</span>
+          <span id="combat-power" class="tele-val cyan-text">150</span>
+        </div>
+        <div class="tele-card">
+          <span class="tele-label">DAILY STREAK</span>
+          <span id="stat-streak" class="tele-val">0 DAYS</span>
+        </div>
+        <div class="tele-card">
+          <span class="tele-label">SHADOW ARMY</span>
+          <span id="tele-shadows" class="tele-val purple-text">0 / 6</span>
+        </div>
+        <div class="tele-card">
+          <span class="tele-label">MISSIONS CLEARED</span>
+          <span id="tele-quests" class="tele-val gold-text">0</span>
+        </div>
+      </div>
+
+      <div class="grid-status-layout">
+        <!-- Left: Hunter Status & Radar -->
+        <article class="hud-panel status-card holo-sheen">
+          <div class="hud-accent-top"></div>
+          <div class="window-title-bar">
+            <span class="window-title">HUNTER STATUS</span>
+            <button id="edit-name-btn" class="mini-btn">✎ RENAME</button>
+          </div>
+
+          <div class="identity-grid">
+            <div class="hunter-avatar-wrap">
+              <img src="assets/hunter-avatar.jpg" alt="Shadow Monarch Hunter" class="hunter-avatar-img" />
+              <div class="level-emblem level-badge-overlay">
+                <div class="level-label">LV</div>
+                <div id="stat-level" class="level-value">1</div>
+              </div>
+            </div>
+            <div class="identity-details">
+              <div class="id-row">
+                <span class="id-key">NAME</span>
+                <span id="stat-name" class="id-val highlight">Sung Jin-Woo</span>
+              </div>
+              <div class="id-row">
+                <span class="id-key">JOB</span>
+                <span id="stat-job" class="id-val cyan">None</span>
+              </div>
+              <div class="id-row">
+                <span class="id-key">TITLE</span>
+                <span id="stat-title" class="id-val">Awakened Weakest</span>
+              </div>
+              <div class="id-row">
+                <span class="id-key">FATIGUE</span>
+                <span id="fatigue-text" class="id-val">0%</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="vitals-section">
+            <div class="bar-group">
+              <div class="bar-labels"><span>HP</span><span id="hp-text">100 / 100</span></div>
+              <div class="progress-track"><div id="hp-bar" class="progress-fill hp-fill" style="width:100%"></div></div>
+            </div>
+            <div class="bar-group">
+              <div class="bar-labels"><span>MP</span><span id="mp-text">50 / 50</span></div>
+              <div class="progress-track"><div id="mp-bar" class="progress-fill mp-fill" style="width:100%"></div></div>
+            </div>
+            <div class="bar-group">
+              <div class="bar-labels"><span>EXP TO NEXT LEVEL</span><span id="xp-text">0 / 100</span></div>
+              <div class="progress-track xp-track"><div id="xp-bar" class="progress-fill xp-fill" style="width:0%"></div></div>
+            </div>
+          </div>
+
+          <div class="stats-header">
+            <span>ATTRIBUTE MATRIX</span>
+            <span class="ap-badge">AVAILABLE AP: <strong id="stat-ap">0</strong></span>
+          </div>
+
+          <div class="radar-and-stats">
+            <div class="radar-wrap">
+              <svg id="stat-radar" viewBox="0 0 240 240" class="radar-svg" aria-label="Attribute Radar Chart"></svg>
+            </div>
+            <div class="attributes-list" id="attributes-grid"></div>
+          </div>
+        </article>
+
+        <!-- Right: Daily Quest + Live System Terminal -->
+        <div class="right-stack">
+          <article class="hud-panel daily-card holo-sheen">
+            <div class="hud-accent-top"></div>
+            <div class="window-title-bar">
+              <span class="window-title">💪 STRENGTH &amp; FITNESS PROTOCOL</span>
+              <span id="daily-countdown" class="countdown-pill">RESET 00:00:00</span>
+            </div>
+            <div class="fitness-banner-wrap">
+              <img src="assets/fitness-banner.jpg" alt="Strength Training Protocol" class="fitness-banner-img" />
+              <div class="fitness-banner-overlay">
+                <span>[ PREPARATIONS TO BECOME POWERFUL ]</span>
+                <span id="physique-tier" class="physique-tier-badge">IRON INITIATE</span>
+              </div>
+            </div>
+            <div class="fitness-metrics-row">
+              <div class="fit-metric"><span>🔥 KCAL BURNED</span><strong id="fit-kcal">0</strong></div>
+              <div class="fit-metric"><span>💪 TOTAL REPS</span><strong id="fit-reps">0</strong></div>
+              <div class="fit-metric"><span>🏋️ SETS LOGGED</span><strong id="fit-sets">0</strong></div>
+            </div>
+            <div id="daily-quest-list" class="daily-list"></div>
+
+            <!-- Quick Custom Workout Logger -->
+            <form id="custom-workout-form" class="quick-workout-form">
+              <input id="workout-name" type="text" maxlength="32" placeholder="🏋️ Log exercise (e.g. Bench Press 3x12, Plank 2m)" required />
+              <select id="workout-stat">
+                <option value="STR">💪 +STR</option>
+                <option value="VIT">❤️ +VIT</option>
+                <option value="AGI">⚡ +AGI</option>
+              </select>
+              <button type="submit" class="mini-btn">+ LOG SET</button>
+            </form>
+            <div id="today-workouts-list" class="today-workouts-list"></div>
+
+            <div class="daily-footer">
+              <div class="warning-box" id="daily-warning-box">
+                ⚠ WARNING: Failure to complete the daily quest will result in a Penalty Quest.
+              </div>
+              <div class="daily-reward-row">
+                <span>REWARD: <strong class="cyan-text">+150 EXP · +3 AP · +100 G</strong></span>
+                <button id="claim-daily-btn" class="sys-btn sys-btn-primary" disabled>[ CLAIM REWARD ]</button>
+              </div>
+            </div>
+          </article>
+
+          <article class="hud-panel terminal-card">
+            <div class="hud-accent-top"></div>
+            <div class="window-title-bar">
+              <span class="window-title">SYSTEM KERNEL LOG</span>
+              <span class="mini-pill">LIVE STREAM</span>
+            </div>
+            <div id="system-log-feed" class="system-log-feed"></div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: MISSIONS & LIVE BOSS RAID -->
+    <section id="tab-quests" class="tab-panel">
+      <!-- Live World Boss Raid Banner -->
+      <article class="hud-panel boss-raid-panel holo-sheen" style="margin-bottom: 20px;">
+        <div class="hud-accent-top red"></div>
+        <div class="window-title-bar">
+          <span class="window-title red-text">⚔ LIVE RAID BOSS ENCOUNTER</span>
+          <span id="boss-rank-pill" class="mini-pill red-pill">S-RANK RAID</span>
+        </div>
+        <div class="boss-grid">
+          <div class="boss-portrait-wrap">
+            <img src="assets/boss-knight.jpg" alt="Raid Boss" class="boss-portrait-img" />
+          </div>
+          <div class="boss-info">
+            <div id="boss-name" class="boss-name">ANT KING BERU</div>
+            <div id="boss-sub" class="boss-sub">Jeju Island S-Rank Gate · Complete quests or workouts to deal Critical Damage!</div>
+          </div>
+          <div class="boss-hp-wrap">
+            <div class="bar-labels">
+              <span class="red-text">BOSS HP</span>
+              <span id="boss-hp-text">1000 / 1000</span>
+            </div>
+            <div class="progress-track boss-track">
+              <div id="boss-hp-bar" class="progress-fill boss-fill" style="width:100%"></div>
+            </div>
+          </div>
+          <button id="boss-strike-btn" class="sys-btn sys-btn-danger">[ SHADOW STRIKE (-50 HP) ]</button>
+        </div>
+      </article>
+
+      <div class="grid-2col-asymmetric">
+        <article class="hud-panel">
+          <div class="hud-accent-top"></div>
+          <div class="window-title-bar">
+            <span class="window-title">+ ISSUE QUEST / RAID</span>
+          </div>
+          <form id="new-quest-form" class="sys-form">
+            <div class="form-group">
+              <label for="quest-title">MISSION OBJECTIVE</label>
+              <input id="quest-title" type="text" required maxlength="60" placeholder="e.g., Build AI project, 5km run, Study DSA..." />
+            </div>
+            <div class="form-row">
+              <div class="form-group">
+                <label for="quest-rank">GATE DIFFICULTY</label>
+                <select id="quest-rank">
+                  <option value="E">E-Rank (+40 EXP / +30 G)</option>
+                  <option value="D">D-Rank (+75 EXP / +60 G)</option>
+                  <option value="C" selected>C-Rank (+120 EXP / +100 G)</option>
+                  <option value="B">B-Rank (+200 EXP / +180 G)</option>
+                  <option value="A">A-Rank (+350 EXP / +320 G)</option>
+                  <option value="S">S-Rank Boss (+600 EXP / +600 G)</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label for="quest-stat">TARGET STAT</label>
+                <select id="quest-stat">
+                  <option value="STR">STR (Strength)</option>
+                  <option value="AGI">AGI (Agility)</option>
+                  <option value="VIT">VIT (Vitality)</option>
+                  <option value="INT" selected>INT (Intelligence)</option>
+                  <option value="PER">PER (Perception)</option>
+                </select>
+              </div>
+            </div>
+            <button type="submit" class="sys-btn sys-btn-primary">[ REGISTER QUEST ]</button>
+          </form>
+        </article>
+
+        <article class="hud-panel">
+          <div class="hud-accent-top"></div>
+          <div class="window-title-bar">
+            <span class="window-title">STORY &amp; ACTIVE MISSION LOG</span>
+            <span id="quest-count-pill" class="mini-pill">0 ACTIVE</span>
+          </div>
+          <div id="custom-quest-list" class="quest-log-list"></div>
+        </article>
+      </div>
+    </section>
+
+    <!-- TAB 3: INSTANT DUNGEON GATE TIMER -->
+    <section id="tab-dungeon" class="tab-panel">
+      <article class="hud-panel dungeon-panel holo-sheen">
+        <div class="hud-accent-top"></div>
+        <div class="window-title-bar">
+          <span class="window-title">[ INSTANT DUNGEON GATE ]</span>
+          <span id="gate-status-badge" class="mini-pill">STANDBY</span>
+        </div>
+        <p class="dungeon-intro">
+          Select a Gate Rank to initiate a locked-in Deep Focus raid. Clear the timer to harvest Mana, EXP, and Boss Damage.
+        </p>
+        <div class="gate-selector" id="gate-selector">
+          <button class="gate-option active" data-mins="15" data-rank="E" data-exp="80" data-gold="60">
+            <span class="gate-rank">E-RANK GATE</span>
+            <span class="gate-time">15:00</span>
+            <span class="gate-rew">+80 EXP · +60 G</span>
+          </button>
+          <button class="gate-option" data-mins="25" data-rank="C" data-exp="160" data-gold="120">
+            <span class="gate-rank">C-RANK BLUE GATE</span>
+            <span class="gate-time">25:00</span>
+            <span class="gate-rew">+160 EXP · +120 G</span>
+          </button>
+          <button class="gate-option" data-mins="50" data-rank="A" data-exp="380" data-gold="300">
+            <span class="gate-rank red-text">A-RANK RED GATE</span>
+            <span class="gate-time">50:00</span>
+            <span class="gate-rew">+380 EXP · +300 G</span>
+          </button>
+        </div>
+        <div class="timer-display-wrap">
+          <div class="gate-portal" id="gate-portal">
+            <svg viewBox="0 0 240 240" class="portal-svg">
+              <circle cx="120" cy="120" r="108" class="portal-outer-ring" />
+              <circle cx="120" cy="120" r="92" class="portal-track-ring" />
+              <circle id="portal-progress-ring" cx="120" cy="120" r="92" class="portal-progress-ring" />
+            </svg>
+            <div id="dungeon-timer-display" class="timer-digits">15:00</div>
+          </div>
+        </div>
+        <div class="dungeon-controls">
+          <button id="start-gate-btn" class="sys-btn sys-btn-primary">[ ENTER GATE ]</button>
+          <button id="pause-gate-btn" class="sys-btn" disabled>[ PAUSE ]</button>
+          <button id="reset-gate-btn" class="sys-btn sys-btn-danger">[ ESCAPE ]</button>
+        </div>
+      </article>
+    </section>
+
+    <!-- TAB 4: SHADOW ARMY & MONARCH SKILLS -->
+    <section id="tab-shadows" class="tab-panel">
+      <article class="hud-panel" style="margin-bottom: 22px;">
+        <div class="hud-accent-top purple"></div>
+        <div class="window-title-bar">
+          <span class="window-title purple-text">[ MONARCH SKILL TREE ]</span>
+          <span id="skill-points-pill" class="mini-pill purple-pill">SKILL POINTS: 1</span>
+        </div>
+        <div id="skills-grid" class="skills-grid"></div>
+      </article>
+
+      <article class="hud-panel">
+        <div class="hud-accent-top purple"></div>
+        <div class="window-title-bar">
+          <span class="window-title purple-text">[ SHADOW MONARCH'S ARMY ]</span>
+          <span id="shadow-count-pill" class="mini-pill purple-pill">0 / 6 EXTRACTED</span>
+        </div>
+        <div id="shadows-grid" class="shadows-grid"></div>
+      </article>
+    </section>
+
+    <!-- TAB 5: S-RANK HUNTERS & CHARACTERS ROSTER -->
+    <section id="tab-hunters" class="tab-panel">
+      <article class="hud-panel">
+        <div class="hud-accent-top"></div>
+        <div class="window-title-bar">
+          <span class="window-title">[ NATIONAL &amp; S-RANK HUNTER ASSOCIATION ROSTER ]</span>
+          <span class="mini-pill">ELITE CODEX</span>
+        </div>
+        <p class="section-desc">
+          Compare your Combat Power against legendary S-Rank &amp; National Level Hunters. Surpass their power threshold to claim their recognition!
+        </p>
+        <div id="hunters-roster-grid" class="shadows-grid"></div>
+      </article>
+    </section>
+
+    <!-- TAB 6: SYSTEM SHOP & INVENTORY -->
+    <section id="tab-shop" class="tab-panel">
+      <div class="grid-2col">
+        <article class="hud-panel">
+          <div class="hud-accent-top"></div>
+          <div class="window-title-bar">
+            <span class="window-title">[ SYSTEM EXCHANGE ]</span>
+            <span class="gold-badge"><span class="gold-icon">◈</span> <span id="shop-gold">0</span> G</span>
+          </div>
+          <div id="shop-list" class="shop-list"></div>
+        </article>
+
+        <article class="hud-panel">
+          <div class="hud-accent-top"></div>
+          <div class="window-title-bar">
+            <span class="window-title">[ INVENTORY &amp; RELICS ]</span>
+          </div>
+          <div id="inventory-list" class="shop-list"></div>
+        </article>
+      </div>
+    </section>
+  </main>
+
+  <!-- Settings Modal -->
+  <div id="settings-modal" class="modal-overlay hidden" role="dialog" aria-modal="true">
+    <div class="hud-panel settings-box">
+      <div class="hud-accent-top"></div>
+      <div class="window-title-bar">
+        <span class="window-title">[ SYSTEM SETTINGS ]</span>
+        <button id="close-settings-btn" class="mini-btn">✕</button>
+      </div>
+      <div class="settings-actions">
+        <button id="export-data-btn" class="sys-btn">[ EXPORT SAVE JSON ]</button>
+        <label class="sys-btn file-label">
+          [ IMPORT SAVE JSON ]
+          <input id="import-data-input" type="file" accept=".json" hidden />
+        </label>
+        <button id="reset-daily-btn" class="sys-btn">[ FORCE RESET DAILY QUEST ]</button>
+        <button id="hard-reset-btn" class="sys-btn sys-btn-danger">[ RESET ALL PLAYER DATA ]</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
