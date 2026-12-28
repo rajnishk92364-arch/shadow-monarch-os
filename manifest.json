@@ -1,0 +1,18 @@
+{
+  "name": "Shadow Monarch OS — Solo Leveling System",
+  "short_name": "SYSTEM OS",
+  "description": "Solo Leveling inspired RPG Fitness, Level-Up & Quest Tracker",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#020611",
+  "theme_color": "#00e5ff",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "assets/hunter-avatar.jpg",
+      "sizes": "512x512",
+      "type": "image/jpeg",
+      "purpose": "any maskable"
+    }
+  ]
+}
